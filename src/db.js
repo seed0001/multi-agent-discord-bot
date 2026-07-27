@@ -109,6 +109,7 @@ function ensureColumn(table, column, definition) {
 ensureColumn('personas', 'bot_id', 'INTEGER REFERENCES bots (id) ON DELETE CASCADE');
 ensureColumn('usage_logs', 'bot_id', 'INTEGER');
 ensureColumn('message_logs', 'bot_id', 'INTEGER');
+ensureColumn('config', 'openai_api_key', "TEXT NOT NULL DEFAULT ''");
 db.exec('CREATE INDEX IF NOT EXISTS idx_bot_channels_bot ON bot_channels (bot_id)');
 db.exec('CREATE INDEX IF NOT EXISTS idx_bot_voice_channels_bot ON bot_voice_channels (bot_id)');
 db.exec('CREATE INDEX IF NOT EXISTS idx_personas_bot ON personas (bot_id)');
