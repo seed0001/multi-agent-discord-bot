@@ -1,0 +1,27 @@
+{
+  "name": "discord-openrouter-bot",
+  "version": "1.0.0",
+  "description": "Discord bot powered by OpenRouter with a web management dashboard",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "concurrently -k -n server,dashboard -c green,cyan \"nodemon src/index.js\" \"npm --prefix dashboard run dev\"",
+    "build": "npm --prefix dashboard install && npm --prefix dashboard run build",
+    "register-commands": "node src/bot/commands/registerCommands.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.9.1",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "nodemon": "^3.1.9"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
