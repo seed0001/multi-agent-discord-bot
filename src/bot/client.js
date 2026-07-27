@@ -1,19 +1,24 @@
 import { Client, GatewayIntentBits, Partials, Collection } from 'discord.js';
-import { env } from '../config.js';
 import { registerReadyEvent } from './events/ready.js';
 import { registerMessageCreateEvent } from './events/messageCreate.js';
 import { chatCommand } from './commands/chat.js';
 
-export function createBotClient() {
+/**
+ * Builds a discord.js Client bound to a specific bot row's id. Multiple of
+ * these can exist concurrently in the same process, one per configured bot.
+ */
+export function createBotClient(botId) {
   const client = new Client({
     intents: [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildVoiceStates,
     ],
     partials: [Partials.Channel],
   });
 
+  client.botId = botId;
   client.commands = new Collection();
   client.commands.set(chatCommand.data.name, chatCommand);
 
@@ -25,9 +30,9 @@ export function createBotClient() {
     const command = client.commands.get(interaction.commandName);
     if (!command) return;
     try {
-      await command.execute(interaction);
+      await command.execute(interaction, client.botId);
     } catch (err) {
-      console.error(`[bot] Error executing command ${interaction.commandName}:`, err);
+      console.error(`[bot ${botId}] Error executing command ${interaction.commandName}:`, err);
       const payload = { content: 'Something went wrong running that command.', ephemeral: true };
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp(payload).catch(() => {});
@@ -37,15 +42,5 @@ export function createBotClient() {
     }
   });
 
-  return client;
-}
-
-export async function startBot() {
-  if (!env.discordBotToken) {
-    console.warn('[bot] DISCORD_BOT_TOKEN is not set — skipping Discord login.');
-    return null;
-  }
-  const client = createBotClient();
-  await client.login(env.discordBotToken);
   return client;
 }

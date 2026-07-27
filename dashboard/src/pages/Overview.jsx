@@ -9,6 +9,13 @@ function formatUptime(seconds) {
   return `${h}h ${m}m ${s}s`;
 }
 
+const STATUS_LABEL = {
+  online: 'Online',
+  starting: 'Starting…',
+  error: 'Error',
+  offline: 'Offline',
+};
+
 export default function Overview({ status, refreshStatus }) {
   const [stats, setStats] = useState(null);
 
@@ -17,19 +24,20 @@ export default function Overview({ status, refreshStatus }) {
     api.getStats().then(setStats).catch(() => setStats(null));
   }, [refreshStatus]);
 
+  const bots = status?.bots ?? [];
+  const onlineCount = bots.filter((b) => b.status === 'online').length;
+
   return (
     <div>
       <div className="page-title">Overview</div>
-      <div className="page-subtitle">Live status of the bot process and today's activity.</div>
+      <div className="page-subtitle">Live status of every bot and today's activity.</div>
 
       <div className="stat-grid">
         <div className="stat-tile">
-          <div className="value">{status?.botConnected ? 'Online' : 'Offline'}</div>
-          <div className="label">Bot status</div>
-        </div>
-        <div className="stat-tile">
-          <div className="value">{status?.guildCount ?? '—'}</div>
-          <div className="label">Servers</div>
+          <div className="value">
+            {onlineCount}/{bots.length}
+          </div>
+          <div className="label">Bots online</div>
         </div>
         <div className="stat-tile">
           <div className="value">{formatUptime(status?.uptimeSeconds)}</div>
@@ -48,7 +56,40 @@ export default function Overview({ status, refreshStatus }) {
       </div>
 
       <div className="card" style={{ marginTop: 20 }}>
-        <h3>All-time</h3>
+        <h3>Bots</h3>
+        {bots.length === 0 ? (
+          <div className="empty-state">No bots yet — create one on the Bots tab.</div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th>Servers</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bots.map((b) => (
+                <tr key={b.id}>
+                  <td>{b.name}</td>
+                  <td>{b.mode}</td>
+                  <td>
+                    <span className={`pill ${b.status === 'online' ? 'on' : 'off'}`}>
+                      {STATUS_LABEL[b.status] || b.status}
+                    </span>
+                    {b.tag ? ` (${b.tag})` : ''}
+                  </td>
+                  <td>{b.guildCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="card">
+        <h3>All-time usage</h3>
         {stats ? (
           <table>
             <tbody>

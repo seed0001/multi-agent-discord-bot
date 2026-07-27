@@ -1,18 +1,17 @@
 import './db.js'; // ensure schema is created before anything else touches it
 import { env } from './config.js';
-import { startBot } from './bot/client.js';
+import * as manager from './bot/manager.js';
 import { createServer } from './server/index.js';
 
 async function main() {
   const startedAt = new Date();
-  let client = null;
 
-  const app = createServer({ getClient: () => client, startedAt });
+  const app = createServer({ manager, startedAt });
   app.listen(env.port, () => {
     console.log(`[server] Dashboard/API listening on port ${env.port}`);
   });
 
-  client = await startBot();
+  await manager.startAllEnabledBots();
 }
 
 main().catch((err) => {

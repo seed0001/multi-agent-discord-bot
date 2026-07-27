@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useBots } from '../useBots.js';
 
 const emptyForm = { id: null, guild_id: '', channel_id: '', name: '', system_prompt: '', model: '' };
 
 export default function Personas() {
+  const { bots, selectedBotId, setSelectedBotId, loaded } = useBots();
   const [personas, setPersonas] = useState([]);
   const [guilds, setGuilds] = useState([]);
   const [channels, setChannels] = useState([]);
@@ -13,19 +15,20 @@ export default function Personas() {
   const [error, setError] = useState('');
 
   function load() {
-    api.getPersonas().then(setPersonas);
-    api.getGuilds().then(setGuilds);
+    if (!selectedBotId) return;
+    api.getPersonas(selectedBotId).then(setPersonas);
+    api.getBotGuilds(selectedBotId).then(setGuilds);
   }
 
-  useEffect(load, []);
+  useEffect(load, [selectedBotId]);
 
   useEffect(() => {
-    if (!form.guild_id) {
+    if (!form.guild_id || !selectedBotId) {
       setChannels([]);
       return;
     }
-    api.getGuildChannels(form.guild_id).then(setChannels).catch(() => setChannels([]));
-  }, [form.guild_id]);
+    api.getBotGuildChannels(selectedBotId, form.guild_id).then(setChannels).catch(() => setChannels([]));
+  }, [form.guild_id, selectedBotId]);
 
   function guildName(id) {
     return guilds.find((g) => g.id === id)?.name || id;
@@ -48,6 +51,7 @@ export default function Personas() {
     setError('');
     try {
       const payload = {
+        bot_id: selectedBotId,
         guild_id: form.guild_id,
         channel_id: form.channel_id || null,
         name: form.name,
@@ -92,12 +96,32 @@ export default function Personas() {
     }
   }
 
+  if (loaded && bots.length === 0) {
+    return (
+      <div>
+        <div className="page-title">Personas</div>
+        <div className="empty-state">Create a bot on the Bots tab first, then come back to give it personas.</div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="page-title">Personas</div>
       <div className="page-subtitle">
         Scope a system prompt (and optionally a model) to a server, or a specific channel within it.
-        Channel-specific personas win; otherwise the server default applies; otherwise the global prompt.
+        Channel-specific personas win; otherwise the server default applies; otherwise that bot's own default.
+      </div>
+
+      <div className="field" style={{ maxWidth: 320 }}>
+        <label>Bot</label>
+        <select value={selectedBotId ?? ''} onChange={(e) => setSelectedBotId(Number(e.target.value))}>
+          {bots.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <form className="card" onSubmit={handleSubmit}>
@@ -152,7 +176,7 @@ export default function Personas() {
             <input
               value={form.model}
               onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))}
-              placeholder="Uses default model if blank"
+              placeholder="Uses this bot's default model if blank"
             />
           </div>
         </div>
@@ -177,7 +201,7 @@ export default function Personas() {
           />
         </div>
 
-        <button className="btn" type="submit" disabled={saving}>
+        <button className="btn" type="submit" disabled={saving || !selectedBotId}>
           {saving ? 'Saving...' : form.id ? 'Update persona' : 'Create persona'}
         </button>
         {form.id && (

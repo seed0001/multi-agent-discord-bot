@@ -1,6 +1,6 @@
 import { db, pruneMessageLogs } from '../db.js';
 import { chatCompletion } from './openrouter.js';
-import { resolvePersona, isGuildEnabled } from './personaResolver.js';
+import { resolvePersona, isGuildEnabledForBot } from './personaResolver.js';
 import { appendTurn, getHistory } from './history.js';
 
 const DISCORD_MESSAGE_LIMIT = 2000;
@@ -16,32 +16,42 @@ export function splitForDiscord(text) {
   return chunks;
 }
 
-function logMessage({ guildId, channelId, userId, role, content }) {
+// Exported so the voice pipeline (Phase B) can log transcribed utterances and
+// spoken replies through the same tables/shape as text chat.
+export function logUserTurn({ botId, guildId, channelId, userId, content }) {
   db.prepare(
-    `INSERT INTO message_logs (guild_id, channel_id, user_id, role, content) VALUES (?, ?, ?, ?, ?)`
-  ).run(guildId ?? null, channelId ?? null, userId ?? null, role, content);
+    `INSERT INTO message_logs (bot_id, guild_id, channel_id, user_id, role, content) VALUES (?, ?, ?, ?, 'user', ?)`
+  ).run(botId ?? null, guildId ?? null, channelId ?? null, userId ?? null, content);
 }
 
-function logUsage({ guildId, channelId, userId, model, promptTokens, completionTokens }) {
+export function logAssistantTurn({ botId, guildId, channelId, userId, content }) {
   db.prepare(
-    `INSERT INTO usage_logs (guild_id, channel_id, user_id, model, prompt_tokens, completion_tokens)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(guildId ?? null, channelId ?? null, userId ?? null, model, promptTokens, completionTokens);
+    `INSERT INTO message_logs (bot_id, guild_id, channel_id, user_id, role, content) VALUES (?, ?, ?, ?, 'assistant', ?)`
+  ).run(botId ?? null, guildId ?? null, channelId ?? null, userId ?? null, content);
+}
+
+export function logUsage({ botId, guildId, channelId, userId, model, promptTokens, completionTokens }) {
+  db.prepare(
+    `INSERT INTO usage_logs (bot_id, guild_id, channel_id, user_id, model, prompt_tokens, completion_tokens)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(botId ?? null, guildId ?? null, channelId ?? null, userId ?? null, model, promptTokens, completionTokens);
 }
 
 /**
- * Generates an AI reply for a given guild/channel, handling persona resolution,
- * conversation history, OpenRouter call, and logging. Throws if the guild is
- * disabled from the dashboard — callers should check `isGuildEnabled` first if
- * they want to silently no-op instead.
+ * Generates an AI reply for a given bot/guild/channel, handling persona resolution,
+ * conversation history, OpenRouter call, and logging. Returns null if the bot is
+ * disabled for that guild from the dashboard. Callers that need channel-level
+ * restriction (text messages/commands) should check `isChannelAllowed` themselves
+ * before calling this — it's not baked in here since the voice pipeline also
+ * reuses this function for channels that are voice-only.
  */
-export async function generateReply({ guildId, channelId, userId, userMessage }) {
-  if (!isGuildEnabled(guildId)) {
+export async function generateReply({ botId, guildId, channelId, userId, userMessage }) {
+  if (!isGuildEnabledForBot(botId, guildId)) {
     return null;
   }
 
-  const { systemPrompt, model } = resolvePersona({ guildId, channelId });
-  const history = getHistory(channelId);
+  const { systemPrompt, model } = resolvePersona({ botId, guildId, channelId });
+  const history = getHistory(botId, channelId);
 
   const messages = [
     { role: 'system', content: systemPrompt },
@@ -49,15 +59,16 @@ export async function generateReply({ guildId, channelId, userId, userMessage })
     { role: 'user', content: userMessage },
   ];
 
-  logMessage({ guildId, channelId, userId, role: 'user', content: userMessage });
+  logUserTurn({ botId, guildId, channelId, userId, content: userMessage });
 
   const result = await chatCompletion({ messages, model });
 
-  appendTurn(channelId, 'user', userMessage);
-  appendTurn(channelId, 'assistant', result.content);
+  appendTurn(botId, channelId, 'user', userMessage);
+  appendTurn(botId, channelId, 'assistant', result.content);
 
-  logMessage({ guildId, channelId, userId, role: 'assistant', content: result.content });
+  logAssistantTurn({ botId, guildId, channelId, userId, content: result.content });
   logUsage({
+    botId,
     guildId,
     channelId,
     userId,

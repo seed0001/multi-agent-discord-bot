@@ -32,21 +32,35 @@ export const api = {
   getConfig: () => request('/config'),
   updateConfig: (data) => request('/config', { method: 'PUT', body: JSON.stringify(data) }),
 
-  getPersonas: () => request('/personas'),
+  getBots: () => request('/bots'),
+  createBot: (data) => request('/bots', { method: 'POST', body: JSON.stringify(data) }),
+  updateBot: (id, data) => request(`/bots/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteBot: (id) => request(`/bots/${id}`, { method: 'DELETE' }),
+
+  getBotChannels: (botId) => request(`/bots/${botId}/channels`),
+  addBotChannel: (botId, data) => request(`/bots/${botId}/channels`, { method: 'POST', body: JSON.stringify(data) }),
+  removeBotChannel: (botId, channelId) => request(`/bots/${botId}/channels/${channelId}`, { method: 'DELETE' }),
+
+  getBotVoiceChannels: (botId) => request(`/bots/${botId}/voice-channels`),
+  addBotVoiceChannel: (botId, data) => request(`/bots/${botId}/voice-channels`, { method: 'POST', body: JSON.stringify(data) }),
+  removeBotVoiceChannel: (botId, channelId) => request(`/bots/${botId}/voice-channels/${channelId}`, { method: 'DELETE' }),
+
+  getBotGuilds: (botId) => request(`/bots/${botId}/guilds`),
+  updateBotGuild: (botId, guildId, data) => request(`/bots/${botId}/guilds/${guildId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  getBotGuildChannels: (botId, guildId) => request(`/bots/${botId}/guilds/${guildId}/channels`),
+  getBotGuildVoiceChannels: (botId, guildId) => request(`/bots/${botId}/guilds/${guildId}/voice-channels`),
+
+  getPersonas: (botId) => request(`/personas?${new URLSearchParams({ bot_id: botId })}`),
   createPersona: (data) => request('/personas', { method: 'POST', body: JSON.stringify(data) }),
   updatePersona: (id, data) => request(`/personas/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deletePersona: (id) => request(`/personas/${id}`, { method: 'DELETE' }),
   enhancePersona: (data) => request('/personas/enhance', { method: 'POST', body: JSON.stringify(data) }),
 
-  getGuilds: () => request('/guilds'),
-  getGuildChannels: (guildId) => request(`/guilds/${guildId}/channels`),
-  updateGuild: (guildId, data) => request(`/guilds/${guildId}`, { method: 'PUT', body: JSON.stringify(data) }),
-
   getMessageLogs: (params = {}) => request(`/logs/messages?${new URLSearchParams(params)}`),
   getUsageLogs: (params = {}) => request(`/logs/usage?${new URLSearchParams(params)}`),
-  getStats: () => request('/logs/stats'),
+  getStats: (botId) => request(`/logs/stats?${new URLSearchParams(botId ? { bot_id: botId } : {})}`),
 
-  getMemory: () => request('/memory'),
-  clearMemory: (channelId) => request(`/memory/${channelId}`, { method: 'DELETE' }),
-  clearAllMemory: () => request('/memory', { method: 'DELETE' }),
+  getMemory: (botId) => request(`/memory?${new URLSearchParams(botId ? { bot_id: botId } : {})}`),
+  clearMemory: (botId, channelId) => request(`/memory/${botId}/${channelId}`, { method: 'DELETE' }),
+  clearAllMemory: (botId) => request(`/memory?${new URLSearchParams(botId ? { bot_id: botId } : {})}`, { method: 'DELETE' }),
 };

@@ -11,30 +11,36 @@ function parsePagination(req) {
 
 logsRouter.get('/messages', (req, res) => {
   const { limit, offset } = parsePagination(req);
-  const rows = db
-    .prepare('SELECT * FROM message_logs ORDER BY id DESC LIMIT ? OFFSET ?')
-    .all(limit, offset);
+  const { bot_id } = req.query;
+  const rows = bot_id
+    ? db.prepare('SELECT * FROM message_logs WHERE bot_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(bot_id, limit, offset)
+    : db.prepare('SELECT * FROM message_logs ORDER BY id DESC LIMIT ? OFFSET ?').all(limit, offset);
   res.json(rows);
 });
 
 logsRouter.get('/usage', (req, res) => {
   const { limit, offset } = parsePagination(req);
-  const rows = db
-    .prepare('SELECT * FROM usage_logs ORDER BY id DESC LIMIT ? OFFSET ?')
-    .all(limit, offset);
+  const { bot_id } = req.query;
+  const rows = bot_id
+    ? db.prepare('SELECT * FROM usage_logs WHERE bot_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(bot_id, limit, offset)
+    : db.prepare('SELECT * FROM usage_logs ORDER BY id DESC LIMIT ? OFFSET ?').all(limit, offset);
   res.json(rows);
 });
 
 logsRouter.get('/stats', (req, res) => {
+  const { bot_id } = req.query;
+  const botFilter = bot_id ? 'WHERE bot_id = ?' : '';
+  const botArgs = bot_id ? [bot_id] : [];
+
   const totals = db
     .prepare(
       `SELECT
          COUNT(*) as requestCount,
          COALESCE(SUM(prompt_tokens), 0) as promptTokens,
          COALESCE(SUM(completion_tokens), 0) as completionTokens
-       FROM usage_logs`
+       FROM usage_logs ${botFilter}`
     )
-    .get();
+    .get(...botArgs);
 
   const today = db
     .prepare(
@@ -43,9 +49,9 @@ logsRouter.get('/stats', (req, res) => {
          COALESCE(SUM(prompt_tokens), 0) as promptTokens,
          COALESCE(SUM(completion_tokens), 0) as completionTokens
        FROM usage_logs
-       WHERE date(created_at) = date('now')`
+       WHERE date(created_at) = date('now') ${bot_id ? 'AND bot_id = ?' : ''}`
     )
-    .get();
+    .get(...botArgs);
 
   const byModel = db
     .prepare(
@@ -53,11 +59,11 @@ logsRouter.get('/stats', (req, res) => {
               COUNT(*) as requestCount,
               COALESCE(SUM(prompt_tokens), 0) as promptTokens,
               COALESCE(SUM(completion_tokens), 0) as completionTokens
-       FROM usage_logs
+       FROM usage_logs ${botFilter}
        GROUP BY model
        ORDER BY requestCount DESC`
     )
-    .all();
+    .all(...botArgs);
 
   const byGuild = db
     .prepare(
@@ -65,11 +71,23 @@ logsRouter.get('/stats', (req, res) => {
               COUNT(*) as requestCount,
               COALESCE(SUM(prompt_tokens), 0) as promptTokens,
               COALESCE(SUM(completion_tokens), 0) as completionTokens
-       FROM usage_logs
+       FROM usage_logs ${botFilter}
        GROUP BY guild_id
+       ORDER BY requestCount DESC`
+    )
+    .all(...botArgs);
+
+  const byBot = db
+    .prepare(
+      `SELECT bot_id,
+              COUNT(*) as requestCount,
+              COALESCE(SUM(prompt_tokens), 0) as promptTokens,
+              COALESCE(SUM(completion_tokens), 0) as completionTokens
+       FROM usage_logs
+       GROUP BY bot_id
        ORDER BY requestCount DESC`
     )
     .all();
 
-  res.json({ totals, today, byModel, byGuild });
+  res.json({ totals, today, byModel, byGuild, byBot });
 });

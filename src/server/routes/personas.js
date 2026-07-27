@@ -5,7 +5,12 @@ import { chatCompletion } from '../../bot/openrouter.js';
 export const personasRouter = Router();
 
 personasRouter.get('/', (req, res) => {
-  const rows = db.prepare('SELECT * FROM personas ORDER BY guild_id, channel_id IS NULL DESC, id DESC').all();
+  const { bot_id } = req.query;
+  const rows = bot_id
+    ? db
+        .prepare('SELECT * FROM personas WHERE bot_id = ? ORDER BY guild_id, channel_id IS NULL DESC, id DESC')
+        .all(bot_id)
+    : db.prepare('SELECT * FROM personas ORDER BY bot_id, guild_id, channel_id IS NULL DESC, id DESC').all();
   res.json(rows);
 });
 
@@ -40,16 +45,16 @@ personasRouter.post('/enhance', async (req, res) => {
 });
 
 personasRouter.post('/', (req, res) => {
-  const { guild_id, channel_id, name, system_prompt, model } = req.body ?? {};
-  if (!guild_id || !name || !system_prompt) {
-    return res.status(400).json({ error: 'guild_id, name, and system_prompt are required' });
+  const { bot_id, guild_id, channel_id, name, system_prompt, model } = req.body ?? {};
+  if (!bot_id || !guild_id || !name || !system_prompt) {
+    return res.status(400).json({ error: 'bot_id, guild_id, name, and system_prompt are required' });
   }
   const result = db
     .prepare(
-      `INSERT INTO personas (guild_id, channel_id, name, system_prompt, model)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO personas (bot_id, guild_id, channel_id, name, system_prompt, model)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(guild_id, channel_id || null, name, system_prompt, model || null);
+    .run(bot_id, guild_id, channel_id || null, name, system_prompt, model || null);
 
   const persona = db.prepare('SELECT * FROM personas WHERE id = ?').get(result.lastInsertRowid);
   res.status(201).json(persona);

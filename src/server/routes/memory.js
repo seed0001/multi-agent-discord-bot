@@ -2,15 +2,17 @@ import { Router } from 'express';
 import { listHistories, clearHistory, clearAllHistory } from '../../bot/history.js';
 
 /**
- * @param {() => import('discord.js').Client | null} getClient
+ * @param {typeof import('../../bot/manager.js')} manager
  */
-export function createMemoryRouter(getClient) {
+export function createMemoryRouter(manager) {
   const router = Router();
 
   router.get('/', (req, res) => {
-    const client = getClient();
+    const { bot_id } = req.query;
+    const botId = bot_id ? Number(bot_id) : null;
 
-    const histories = listHistories().map((h) => {
+    const histories = listHistories(botId).map((h) => {
+      const client = manager.getClient(h.botId);
       const channel = client?.isReady() ? client.channels.cache.get(h.channelId) : null;
       return {
         ...h,
@@ -24,13 +26,14 @@ export function createMemoryRouter(getClient) {
     res.json(histories);
   });
 
-  router.delete('/:channelId', (req, res) => {
-    clearHistory(req.params.channelId);
+  router.delete('/:botId/:channelId', (req, res) => {
+    clearHistory(Number(req.params.botId), req.params.channelId);
     res.json({ ok: true });
   });
 
   router.delete('/', (req, res) => {
-    clearAllHistory();
+    const { bot_id } = req.query;
+    clearAllHistory(bot_id ? Number(bot_id) : null);
     res.json({ ok: true });
   });
 

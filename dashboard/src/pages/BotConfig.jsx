@@ -4,6 +4,7 @@ import { api } from '../api.js';
 export default function BotConfig() {
   const [config, setConfig] = useState(null);
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [openaiKeyInput, setOpenaiKeyInput] = useState('');
   const [defaultModel, setDefaultModel] = useState('');
   const [globalPrompt, setGlobalPrompt] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,11 +27,13 @@ export default function BotConfig() {
     try {
       const updated = await api.updateConfig({
         openrouter_api_key: apiKeyInput,
+        openai_api_key: openaiKeyInput,
         default_model: defaultModel,
         global_system_prompt: globalPrompt,
       });
       setConfig(updated);
       setApiKeyInput('');
+      setOpenaiKeyInput('');
       setMessage('Saved.');
     } catch (err) {
       setError(err.message || 'Failed to save');
@@ -44,7 +47,10 @@ export default function BotConfig() {
   return (
     <div>
       <div className="page-title">Bot Config</div>
-      <div className="page-subtitle">OpenRouter connection and global defaults.</div>
+      <div className="page-subtitle">
+        Shared connections used by every bot, and the fallback defaults a bot uses if it hasn't set its
+        own.
+      </div>
 
       <form className="card" onSubmit={handleSave}>
         <div className="field">
@@ -59,7 +65,18 @@ export default function BotConfig() {
         </div>
 
         <div className="field">
-          <label htmlFor="model">Default model</label>
+          <label htmlFor="openaiKey">OpenAI API key (voice transcription &amp; text-to-speech)</label>
+          <input
+            id="openaiKey"
+            type="password"
+            placeholder={config.has_openai_api_key ? config.openai_api_key_masked : 'sk-...'}
+            value={openaiKeyInput}
+            onChange={(e) => setOpenaiKeyInput(e.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="model">Fallback default model</label>
           <input
             id="model"
             value={defaultModel}
@@ -69,7 +86,7 @@ export default function BotConfig() {
         </div>
 
         <div className="field">
-          <label htmlFor="prompt">Global system prompt</label>
+          <label htmlFor="prompt">Fallback system prompt</label>
           <textarea
             id="prompt"
             value={globalPrompt}

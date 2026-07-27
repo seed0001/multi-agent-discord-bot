@@ -10,9 +10,11 @@ export default function Logs() {
   const [messages, setMessages] = useState([]);
   const [usage, setUsage] = useState([]);
   const [stats, setStats] = useState(null);
+  const [bots, setBots] = useState([]);
 
   useEffect(() => {
     api.getStats().then(setStats);
+    api.getBots().then(setBots);
   }, []);
 
   useEffect(() => {
@@ -23,10 +25,41 @@ export default function Logs() {
     }
   }, [view]);
 
+  function botName(id) {
+    if (id == null) return '—';
+    return bots.find((b) => b.id === id)?.name || `Bot #${id}`;
+  }
+
   return (
     <div>
       <div className="page-title">Logs & Usage</div>
-      <div className="page-subtitle">Recent conversation activity and token usage.</div>
+      <div className="page-subtitle">Recent conversation activity and token usage across all bots.</div>
+
+      {stats && stats.byBot.length > 0 && (
+        <div className="card">
+          <h3>Usage by bot</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Bot</th>
+                <th>Requests</th>
+                <th>Prompt tokens</th>
+                <th>Completion tokens</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.byBot.map((row) => (
+                <tr key={row.bot_id ?? 'unknown'}>
+                  <td>{botName(row.bot_id)}</td>
+                  <td>{row.requestCount}</td>
+                  <td>{row.promptTokens}</td>
+                  <td>{row.completionTokens}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {stats && stats.byModel.length > 0 && (
         <div className="card">
@@ -78,6 +111,7 @@ export default function Logs() {
               <thead>
                 <tr>
                   <th>Time</th>
+                  <th>Bot</th>
                   <th>Role</th>
                   <th>Channel</th>
                   <th>Content</th>
@@ -87,6 +121,7 @@ export default function Logs() {
                 {messages.map((m) => (
                   <tr key={m.id}>
                     <td style={{ whiteSpace: 'nowrap' }}>{formatTime(m.created_at)}</td>
+                    <td>{botName(m.bot_id)}</td>
                     <td>{m.role}</td>
                     <td>{m.channel_id || '—'}</td>
                     <td style={{ maxWidth: 400, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -104,6 +139,7 @@ export default function Logs() {
             <thead>
               <tr>
                 <th>Time</th>
+                <th>Bot</th>
                 <th>Model</th>
                 <th>Channel</th>
                 <th>Prompt tokens</th>
@@ -114,6 +150,7 @@ export default function Logs() {
               {usage.map((u) => (
                 <tr key={u.id}>
                   <td style={{ whiteSpace: 'nowrap' }}>{formatTime(u.created_at)}</td>
+                  <td>{botName(u.bot_id)}</td>
                   <td>{u.model}</td>
                   <td>{u.channel_id || '—'}</td>
                   <td>{u.prompt_tokens}</td>

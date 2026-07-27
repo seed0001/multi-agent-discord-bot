@@ -1,5 +1,6 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { generateReply, splitForDiscord } from '../respond.js';
+import { isChannelAllowed } from '../personaResolver.js';
 
 export const chatCommand = {
   data: new SlashCommandBuilder()
@@ -9,11 +10,20 @@ export const chatCommand = {
       option.setName('message').setDescription('What do you want to say?').setRequired(true)
     ),
 
-  async execute(interaction) {
+  async execute(interaction, botId) {
+    if (!isChannelAllowed(botId, interaction.channelId)) {
+      await interaction.reply({
+        content: "This bot isn't enabled in this channel. Ask an admin to add it from the dashboard.",
+        ephemeral: true,
+      });
+      return;
+    }
+
     const userMessage = interaction.options.getString('message', true);
     await interaction.deferReply();
 
     const result = await generateReply({
+      botId,
       guildId: interaction.guildId,
       channelId: interaction.channelId,
       userId: interaction.user.id,
