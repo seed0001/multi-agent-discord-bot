@@ -2,6 +2,7 @@ import { db } from '../db.js';
 import { createBotClient } from './client.js';
 import { registerCommandsForBot } from './commands/registerCommands.js';
 import { clearAllHistory } from './history.js';
+import { registerVoiceHandling, checkAndJoinConfiguredChannels, stopAllVoiceForBot } from './voice/voiceManager.js';
 
 /** @type {Map<number, import('discord.js').Client>} */
 const clients = new Map();
@@ -36,6 +37,11 @@ export async function startBot(botRow) {
     } catch (err) {
       console.error(`[bot ${botRow.id}] Failed to register slash commands:`, err.message);
     }
+
+    if (botRow.mode === 'voice' || botRow.mode === 'both') {
+      registerVoiceHandling(client, botRow.id);
+      checkAndJoinConfiguredChannels(client, botRow.id);
+    }
   });
 
   client.on('error', (err) => {
@@ -56,6 +62,7 @@ export async function startBot(botRow) {
 }
 
 export async function stopBot(botId) {
+  stopAllVoiceForBot(botId);
   const client = clients.get(botId);
   if (client) {
     await client.destroy().catch(() => {});
