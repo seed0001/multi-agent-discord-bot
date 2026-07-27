@@ -9,6 +9,7 @@ export default function Personas() {
   const [channels, setChannels] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [enhancing, setEnhancing] = useState(false);
   const [error, setError] = useState('');
 
   function load() {
@@ -71,6 +72,24 @@ export default function Personas() {
     await api.deletePersona(id);
     if (form.id === id) setForm(emptyForm);
     load();
+  }
+
+  async function handleEnhance() {
+    if (!form.system_prompt.trim()) return;
+    setEnhancing(true);
+    setError('');
+    try {
+      const result = await api.enhancePersona({
+        name: form.name,
+        system_prompt: form.system_prompt,
+        model: form.model || undefined,
+      });
+      setForm((f) => ({ ...f, system_prompt: result.system_prompt }));
+    } catch (err) {
+      setError(err.message || 'Failed to enhance persona');
+    } finally {
+      setEnhancing(false);
+    }
   }
 
   return (
@@ -139,7 +158,18 @@ export default function Personas() {
         </div>
 
         <div className="field">
-          <label>System prompt</label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label style={{ marginBottom: 0 }}>System prompt</label>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '4px 10px', fontSize: 12 }}
+              onClick={handleEnhance}
+              disabled={enhancing || !form.system_prompt.trim()}
+            >
+              {enhancing ? 'Enhancing...' : '✨ Enhance with AI'}
+            </button>
+          </div>
           <textarea
             value={form.system_prompt}
             onChange={(e) => setForm((f) => ({ ...f, system_prompt: e.target.value }))}

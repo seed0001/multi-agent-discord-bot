@@ -1,11 +1,42 @@
 import { Router } from 'express';
 import { db } from '../../db.js';
+import { chatCompletion } from '../../bot/openrouter.js';
 
 export const personasRouter = Router();
 
 personasRouter.get('/', (req, res) => {
   const rows = db.prepare('SELECT * FROM personas ORDER BY guild_id, channel_id IS NULL DESC, id DESC').all();
   res.json(rows);
+});
+
+personasRouter.post('/enhance', async (req, res) => {
+  const { name, system_prompt, model } = req.body ?? {};
+  if (!system_prompt || !system_prompt.trim()) {
+    return res.status(400).json({ error: 'system_prompt is required' });
+  }
+
+  try {
+    const result = await chatCompletion({
+      model: model || undefined,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'You are a prompt engineering assistant. Rewrite the Discord bot persona system prompt the ' +
+            'user gives you so it is clearer, more specific, and more effective at guiding an AI\'s tone ' +
+            'and behavior, while preserving its original intent. Respond with ONLY the rewritten system ' +
+            'prompt text — no preamble, no quotes, no markdown code fences.',
+        },
+        {
+          role: 'user',
+          content: name ? `Persona name: ${name}\n\nCurrent system prompt:\n${system_prompt}` : `Current system prompt:\n${system_prompt}`,
+        },
+      ],
+    });
+    res.json({ system_prompt: result.content.trim() });
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Failed to enhance persona' });
+  }
 });
 
 personasRouter.post('/', (req, res) => {

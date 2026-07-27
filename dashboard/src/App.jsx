@@ -5,6 +5,7 @@ import Overview from './pages/Overview.jsx';
 import BotConfig from './pages/BotConfig.jsx';
 import Personas from './pages/Personas.jsx';
 import Servers from './pages/Servers.jsx';
+import Memory from './pages/Memory.jsx';
 import Logs from './pages/Logs.jsx';
 
 const TABS = [
@@ -12,6 +13,7 @@ const TABS = [
   { key: 'config', label: 'Bot Config', Component: BotConfig },
   { key: 'personas', label: 'Personas', Component: Personas },
   { key: 'servers', label: 'Servers', Component: Servers },
+  { key: 'memory', label: 'Memory', Component: Memory },
   { key: 'logs', label: 'Logs & Usage', Component: Logs },
 ];
 

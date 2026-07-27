@@ -36,6 +36,7 @@ export const api = {
   createPersona: (data) => request('/personas', { method: 'POST', body: JSON.stringify(data) }),
   updatePersona: (id, data) => request(`/personas/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deletePersona: (id) => request(`/personas/${id}`, { method: 'DELETE' }),
+  enhancePersona: (data) => request('/personas/enhance', { method: 'POST', body: JSON.stringify(data) }),
 
   getGuilds: () => request('/guilds'),
   getGuildChannels: (guildId) => request(`/guilds/${guildId}/channels`),
@@ -44,4 +45,8 @@ export const api = {
   getMessageLogs: (params = {}) => request(`/logs/messages?${new URLSearchParams(params)}`),
   getUsageLogs: (params = {}) => request(`/logs/usage?${new URLSearchParams(params)}`),
   getStats: () => request('/logs/stats'),
+
+  getMemory: () => request('/memory'),
+  clearMemory: (channelId) => request(`/memory/${channelId}`, { method: 'DELETE' }),
+  clearAllMemory: () => request('/memory', { method: 'DELETE' }),
 };

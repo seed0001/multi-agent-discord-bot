@@ -8,6 +8,7 @@ import { configRouter } from './routes/config.js';
 import { personasRouter } from './routes/personas.js';
 import { createGuildsRouter } from './routes/guilds.js';
 import { logsRouter } from './routes/logs.js';
+import { createMemoryRouter } from './routes/memory.js';
 import { requireAuth } from './middleware/requireAuth.js';
 
 const DASHBOARD_DIST = path.resolve('dashboard/dist');
@@ -43,6 +44,7 @@ export function createServer({ getClient, startedAt }) {
   api.use('/personas', personasRouter);
   api.use('/guilds', createGuildsRouter(getClient));
   api.use('/logs', logsRouter);
+  api.use('/memory', createMemoryRouter(getClient));
   api.get('/status', (req, res) => {
     const client = getClient();
     res.json({
